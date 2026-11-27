@@ -1,0 +1,5 @@
+#!/usr/bin/python3
+"""Run the installed oj without its blocking PyPI update check."""
+from onlinejudge_command import main
+main.update_checking.run = lambda: True
+main.main()
