@@ -1,3 +1,4 @@
+# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env
 '''
 zsh "$HOME/Library/Preferences/atcoder-cli-nodejs/python/t.sh" "__DIR__"
 zsh "$HOME/Library/Preferences/atcoder-cli-nodejs/python/addtest.sh" "__DIR__"
