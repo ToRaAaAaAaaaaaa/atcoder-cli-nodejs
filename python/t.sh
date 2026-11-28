@@ -28,7 +28,8 @@ DIR="${DIR:A}"
 [[ -f "$DIR/main.py" ]] || { echo "not found: $DIR/main.py" >&2; exit 1; }
 [[ -d "$DIR/tests" ]]   || { echo "not found: $DIR/tests/ （サンプル未取得？）" >&2; exit 1; }
 
-RUN_PYTHON="$BASE/.venv/bin/python"
-[[ -x "$RUN_PYTHON" ]] || RUN_PYTHON=/usr/bin/python3
+RUN_PYTHON="$BASE/.tools/venv/bin/python"
+[[ -x "$RUN_PYTHON" ]] || RUN_PYTHON="$BASE/.venv/bin/python"
+[[ -x "$RUN_PYTHON" ]] || RUN_PYTHON="$(command -v python3)"
 cd "$DIR"
 "$RUN_PYTHON" "$BASE/.coach-tools/record_test.py" "$BASE/.tools/oj" t -c "${(q)RUN_PYTHON} main.py" -d ./tests/

@@ -1,51 +1,82 @@
 # atcoder-env
 
-macOS の `atcoder-cli-nodejs` 設定ディレクトリで使っている、Pythonテンプレートとコンテスト取得・テスト用スクリプトです。
+macOS・Linux・WindowsのWSLで使う、AtCoder用Pythonテンプレートと問題取得・テスト用スクリプトです。WindowsではWSL内で以下の手順を実行してください。
 
-## ファイル
+## 1. 前提ツール
 
-| ファイル | 役割 |
-|---|---|
-| `python/main.py` | `acc` が問題作成時にコピーする現在のテンプレート |
-| `python/main_bare.py` | `new.sh` が使うテンプレート。現在の `main.py` とは内容が異なる |
-| `python/template_full.py` | 関数・アルゴリズム・ライブラリをまとめた参照用テンプレート。元のファイル名は `main copy.py` |
-| `python/template.json` | `acc` のテンプレート設定。提出対象は `main.py` |
-| `python/contest.sh` | コンテストを取得し、問題ごとのフォルダとサンプルを用意する |
-| `python/abc.sh` | ABC番号を受け取り `contest.sh` を呼び出す |
-| `python/t.sh` | 問題のサンプルテストを実行し、結果を記録する |
-| `python/addtest.sh` | サンプル入力・出力ファイルを追加する |
-| `python/new.sh` | ローカルの問題フォルダを作る |
-| `python/mkbare.py` | `main.py` からコメント・docstringを除いた `main_bare.py` を生成する |
-| `python/.tools/oj` | `online-judge-tools` の更新確認を無効にして実行するラッパー |
-| `python/.coach-tools/record_test.py` | テスト時のコード・サンプル・出力・終了コードを `.coach-logs/` に記録する |
+Git、Python 3.11以上、Node.jsとnpm、Bash、zshを用意します。macOSではzshとBashは標準搭載です。PythonとNode.jsは各公式配布などで導入してください。
 
-`template_full.py` は標準入力の読み取りを含むため、`import` して使うライブラリではありません。必要な関数を参照・コピーするためのテンプレートです。
+Ubuntu・UbuntuのWSLでは、Git・Python・シェルを次のように導入できます。ディストリビューション付属のPythonが3.11未満の場合は、先に3.11以上を別途導入してください。Node.jsはnpmを含む環境を用意します。CIではNode.js 24を使用します。
 
-## 実行環境
+```sh
+sudo apt-get update
+sudo apt-get install -y git python3 python3-venv bash zsh
+python3 --version
+node --version
+npm --version
+```
 
-- コンテスト取得とテスト補助スクリプトは macOS / zsh を前提にしています。`contest.sh` は macOS の `sed -i ''` を使います。
-- テンプレート内の実行コマンドは `$HOME/Library/Preferences/atcoder-cli-nodejs/python/` を参照します。別のclone先から使う場合は、この配置への反映またはパスの調整が必要です。
-- `acc`、`oj`、Python環境、ログイン状態は既存環境のものを使います。このリポジトリには同梱しません。
-- `.tools/oj` の実行環境は `/usr/bin/python3` です。このPythonから `onlinejudge_command` を読み込める必要があります。
-- `t.sh` は `python/.venv/bin/python` を優先し、なければ `/usr/bin/python3` を使います。
-- 解答用Pythonには、使用するテンプレートに応じて `networkx`、`sortedcontainers`、`ac-library-python` が必要です。参照用テンプレート内の `uv run` コマンドは NetworkX 3.5 を指定しています。
+`acc`（atcoder-cli）はコンテスト・問題フォルダの作成や提出を担当し、`oj`（online-judge-tools）はサンプル取得・テストを担当します。
 
-既存の atcoder-cli 設定ディレクトリへ配置した場合、次の設定を使います。
+## 2. CLIとPython依存を導入する
+
+```sh
+npm install -g atcoder-cli
+git clone https://github.com/ToRaAaAaAaaaaaa/atcoder-env.git
+cd atcoder-env
+python3 -m venv python/.tools/venv
+python/.tools/venv/bin/python -m pip install -r python/requirements.txt
+```
+
+`requirements.txt`には、`setuptools`、`online-judge-tools`、`networkx==3.5`、`sortedcontainers`、GitHubから導入する`ac-library-python`を記載しています。Gitとインターネット接続が必要です。システムPythonへのpipインストールは不要です。
+
+`t.sh`と`python/.tools/oj`は、`python/.tools/venv/bin/python`、既存の`python/.venv/bin/python`、PATH上の`python3`の順で実行環境を選びます。上記手順では専用の`.tools/venv`を使用します。仮想環境はGit管理しません。
+
+## 3. テンプレートを登録する
+
+cloneしたリポジトリの直下で、Bashまたはzshから実行します。
+
+```sh
+template_dir="$(pwd -P)/python"
+config_dir="$(acc config-dir)"
+mkdir -p "$config_dir"
+if [ "$template_dir" = "$config_dir/python" ]; then
+    echo "設定ディレクトリに配置済みです"
+elif [ -L "$config_dir/python" ] && [ "$(cd "$config_dir/python" 2>/dev/null && pwd -P)" = "$template_dir" ]; then
+    echo "登録済みです"
+elif [ -e "$config_dir/python" ] || [ -L "$config_dir/python" ]; then
+    echo "既存の $config_dir/python を確認してください。登録は変更していません。" >&2
+else
+    ln -s "$template_dir" "$config_dir/python"
+fi
+```
+
+既存の`python`ディレクトリや別のシンボリックリンクがある場合は、その環境を使うか、自分で退避してから登録してください。リンク切れも自動上書きしません。登録が完了してから次を実行します。
 
 ```sh
 acc config default-template python
 acc config default-task-choice all
 acc config default-test-dirname-format tests
-acc config oj-path "$HOME/Library/Preferences/atcoder-cli-nodejs/python/.tools/oj"
+acc config oj-path oj
+export PATH="$(acc config-dir)/python/.tools:$PATH"
+acc check-oj
 ```
 
-個人の `config.json` とログイン情報の `session.json` は含めていません。認証は利用する環境で行ってください。
+**新しい端末を開くたびに、上記の`export PATH=...`を実行してください。** この手順はシェル設定ファイルを書き換えません。`acc`のoj確認はパスを引用せず実行するため、`oj-path`には空白を含む絶対パスを設定せず、`oj`というコマンド名を設定します。
 
-## 使い方
-
-次のコマンドは、配置先の `python/` 内で実行します。
+ログインは利用者が必要に応じて行います。認証情報はリポジトリに含めていません。
 
 ```sh
+acc login
+oj login https://atcoder.jp/
+```
+
+## 4. 問題を取得・テストする
+
+コンテスト取得などは、登録した`python/`内で実行します。
+
+```sh
+cd "$(acc config-dir)/python"
 zsh contest.sh abc463
 zsh contest.sh arc 180
 zsh abc.sh 463
@@ -54,7 +85,7 @@ zsh addtest.sh abc463/a 2
 bash new.sh practice/a
 ```
 
-`contest.sh` は既存コンテストの不足問題・サンプルも取得します。IDの解釈だけを確認する場合は、通信を行わない `DRYRUN` を使えます。
+`contest.sh`は既存コンテストの不足問題・サンプルも取得します。コンテストIDの解釈だけなら通信は不要です。
 
 ```sh
 DRYRUN=1 zsh contest.sh arc 5 awc 144
@@ -62,11 +93,43 @@ DRYRUN=1 zsh contest.sh arc 5 awc 144
 # awc0144
 ```
 
-## 移行時点の状態
+各テンプレート内の次のコマンドは、対象の問題フォルダをカレントディレクトリにして実行します。`acc config-dir`から登録先を解決するので、clone先に空白があっても利用できます。
 
-この構成では、元ディレクトリのコードを維持し、`main copy.py` の名前を `template_full.py` に変更しています。
+```sh
+zsh "$(acc config-dir)/python/t.sh"
+zsh "$(acc config-dir)/python/addtest.sh" "$PWD"
+```
 
-- `main.py` と `main_bare.py` は同期していません。`mkbare.py` を実行すると `main_bare.py` が現在の `main.py` から上書き生成されます。
-- `new.sh` は既存の空でない `main.py` をスキップします。空の `main.py` がある場合は、そのファイルとサンプルファイルを作り直します。
-- 解答、C++ライブラリ、仮想環境、ログ、IDE設定、バックアップは移行対象外です。
-- AtCoderへのログイン・取得・提出を含む実通信は、この移行の検証では行っていません。
+`new.sh`は`main_bare.py`をコピーし、なければ`main.py`を使います。空でない既存の`main.py`はスキップします。空の`main.py`がある場合は、そのファイルと`sample-1.in`・`sample-1.out`を作り直します。新しいサンプルファイルに入力・期待出力を貼ってください。任意URLから取得する場合は`oj d <問題URL> -d <問題フォルダ>/tests/`も使えます。
+
+補助コマンドは`acc`が使える環境を前提にしています。既存の`addtest.sh`には、パス内の文字列`__DIR__`を未置換のプレースホルダーと解釈する制限があるため、この文字列を含むディレクトリ名は避けてください。
+
+## テンプレートと補助ファイル
+
+| ファイル | 役割 |
+|---|---|
+| `python/main.py` | `acc`が新しい問題へコピーする現在のテンプレート |
+| `python/main_bare.py` | `new.sh`用。現在の`main.py`とは内容が異なる |
+| `python/template_full.py` | 関数・アルゴリズムを参照・コピーするための詳しいテンプレート。元の名前は`main copy.py` |
+| `python/template.json` | `acc`の設定。提出対象は`main.py` |
+| `python/contest.sh` / `abc.sh` | コンテスト取得とABC用の短縮呼び出し |
+| `python/t.sh` | サンプルテストを実行する |
+| `python/addtest.sh` / `new.sh` | サンプル追加とローカル問題作成 |
+| `python/mkbare.py` | `main.py`からコメント・関数等のdocstringを除去して`main_bare.py`を上書き生成 |
+| `python/.tools/oj` | ojの更新確認を無効にするラッパー |
+| `python/.coach-tools/record_test.py` | テスト時のコード・サンプル・出力・終了コードを`.coach-logs/`に記録 |
+
+`template_full.py`は標準入力を読み取るため、importするライブラリではありません。`mkbare.py`は利用者が明示的に実行した場合だけ`main_bare.py`を上書きします。このセットアップで既存の解答を生成し直す処理は行いません。
+
+テンプレートの出典URLコメントを保持しています。リポジトリを非公開に変更したり、非公開リポジトリへforkしたりした場合、第三者が出典URLを参照するにはアクセス権または公開された参照先が必要です。
+
+## 検証
+
+```sh
+python/.tools/venv/bin/python python/test_environment.py
+python/.tools/venv/bin/python python/test_environment.py --integration
+```
+
+通常のテストはCLIをstubに置き換えます。`--integration`は実際の依存モジュール、ojによるAC・WA、分離したHOMEと設定ディレクトリでのacc登録・oj確認を必須として実行します。どちらもAtCoderには接続しません。CIはLinuxとmacOS、Python 3.11と3.14で実行します。WSL実機やAtCoderログイン・取得・提出を含む通信は、このテストでは検証しません。
+
+公式情報: [atcoder-cli](https://github.com/Tatamo/atcoder-cli)、[online-judge-tools](https://github.com/online-judge-tools/oj)。

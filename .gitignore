@@ -1,6 +1,11 @@
 /*
 !/.gitignore
 !/README.md
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/environment.yml
 !/python/
 /python/*
 !/python/main.py
@@ -13,6 +18,8 @@
 !/python/t.sh
 !/python/addtest.sh
 !/python/template.json
+!/python/requirements.txt
+!/python/test_environment.py
 !/python/.tools/
 /python/.tools/*
 !/python/.tools/oj

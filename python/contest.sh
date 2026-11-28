@@ -9,7 +9,7 @@
 #   zsh contest.sh adt_all_20250312_1      ADT（日付形式IDをそのまま）
 #   zsh contest.sh https://atcoder.jp/contests/adt_all_20250312_1   URLを貼ってもOK
 #
-# 取得後、各 main.py の __DIR__ をその問題フォルダの絶対パスに置換する（ヘッダのコマンドがコピペで動く）。
+# テンプレート内の補助コマンドは、対象問題フォルダで実行する。
 # DRYRUN=1 を付けると、解決したコンテストIDを表示するだけで取得しない。
 set -eu
 export PATH="${0:A:h}/.tools:$PATH"
@@ -70,10 +70,6 @@ for id in "${ids[@]}"; do
             [[ "$task_label" == ex ]] && task_label=h
             "$PWD/.tools/oj" d "https://atcoder.jp/contests/$id/tasks/${id}_${task_label}" -d "$task_dir/tests" || exit 1
         fi
-    done
-    # __DIR__ を実パスへ置換
-    for f in "$id"/*/main.py(N); do
-        sed -i '' "s|__DIR__|${f:A:h}|g" "$f"
     done
     echo "created: ${PWD}/$id"
 done

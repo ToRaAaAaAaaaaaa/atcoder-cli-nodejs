@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 問題フォルダを作る（main.py テンプレ + 空の tests/）。Mac / Linux / WSL / Git Bash で動く。
+# 問題フォルダを作る（main.py テンプレ + 空の tests/）。macOS / Linux / WSL で動く。
 #
 # usage: bash new.sh <フォルダ名> [<フォルダ名>...]
 #   bash new.sh probA                 -> probA/main.py + probA/tests/
@@ -36,7 +36,7 @@ for name in "$@"; do
     dir="$(cd "$name" && pwd)"        # 作ってから絶対パス化（realpath 非依存）
     : > "$dir/tests/sample-1.in"
     : > "$dir/tests/sample-1.out"
-    sed "s|__DIR__|$dir|g" "$template" > "$dir/main.py"
+    cp "$template" "$dir/main.py"
     echo "created: $dir"
     echo "  samples: tests/sample-1.in / .out に貼る（or oj d <問題URL> -d \"$dir/tests/\"）"
 done

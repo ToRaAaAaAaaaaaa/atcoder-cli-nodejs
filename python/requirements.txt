@@ -1,0 +1,5 @@
+setuptools
+online-judge-tools
+networkx==3.5
+sortedcontainers
+git+https://github.com/not522/ac-library-python

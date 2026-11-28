@@ -1,7 +1,7 @@
 # Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env
 '''
-zsh "$HOME/Library/Preferences/atcoder-cli-nodejs/python/t.sh" "__DIR__"
-zsh "$HOME/Library/Preferences/atcoder-cli-nodejs/python/addtest.sh" "__DIR__"
+zsh "$(acc config-dir)/python/t.sh"
+zsh "$(acc config-dir)/python/addtest.sh" "$PWD"
 '''
 
 import math

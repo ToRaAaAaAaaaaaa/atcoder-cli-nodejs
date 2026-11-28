@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """main.py から docstring と # コメントを取り除いた main_bare.py を作る。
 usage: python3 mkbare.py
-先頭の実行コマンド（__DIR__ を含むヘッダ）は残す。main.py を編集したらこれを実行して更新する。"""
+実行コマンドの文字列と出典URLは残す。main.py を編集したらこれを実行して更新する。"""
 import ast
 import io
 import os
