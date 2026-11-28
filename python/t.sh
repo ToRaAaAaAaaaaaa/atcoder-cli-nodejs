@@ -2,7 +2,7 @@
 # 問題をテストする（ABC/ARC/AGC/AHC/ADT どれでも）。
 #
 # usage:
-#   zsh t.sh                       問題フォルダで実行（main.py と tests/ が必要）
+#   zsh t.sh                       python/ 直下で問題を選択、問題フォルダで直接実行
 #   zsh t.sh 455 d                 abc455/d （数字だけなら ABC・3桁ゼロ埋め）
 #   zsh t.sh arc180 a              ARC180 の a
 #   zsh t.sh arc 180 a             シリーズ+番号+問題
@@ -25,6 +25,38 @@ case $# in
 esac
 DIR="${DIR:A}"
 
+if (( $# == 0 )) && [[ "$DIR" == "$BASE" ]]; then
+    if [[ ! -t 0 ]]; then
+        print -ru2 -- '問題を一覧から選ぶには、端末から実行してください。'
+        exit 1
+    fi
+
+    problems=()
+    for main_file in "$BASE"/**/main.py(N); do
+        problem="${main_file:h}"
+        if [[ "$problem" != "$BASE" && -f "$main_file" && -d "$problem/tests" ]]; then
+            problems+=("${problem#"$BASE"/}")
+        fi
+    done
+    if (( ${#problems} == 0 )); then
+        print -ru2 -- 'テストできる問題フォルダがありません。問題とサンプルを取得してください。'
+        exit 1
+    fi
+
+    PS3='問題の番号を入力してください（q で終了）> '
+    select problem in "${problems[@]}"; do
+        if [[ "$REPLY" == q ]]; then
+            exit 0
+        fi
+        if [[ -n "$problem" ]]; then
+            DIR="$BASE/$problem"
+            break
+        fi
+        print -ru2 -- '一覧の番号を入力してください。'
+    done
+    [[ "$DIR" != "$BASE" ]] || exit 1
+fi
+
 error=""
 if [[ ! -f "$DIR/main.py" ]]; then
     error="not found: $DIR/main.py"
@@ -34,8 +66,7 @@ fi
 if [[ -n "$error" ]]; then
     print -ru2 -- "$error"
     if (( $# == 0 )); then
-        print -ru2 -- "引数なしでは現在のフォルダをテストします。問題フォルダに移動するか、下の CONTEST_ID と TASK を置き換えて実行してください。"
-        print -ru2 -- "実行形式: zsh ${(q)0:A} CONTEST_ID TASK"
+        print -ru2 -- '引数なしで実行するには、対象の問題フォルダへ移動してください。'
     fi
     exit 1
 fi

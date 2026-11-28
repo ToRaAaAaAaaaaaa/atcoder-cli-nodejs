@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import pty
 import shlex
 import shutil
 import subprocess
@@ -12,7 +13,8 @@ import tempfile
 import unittest
 
 SOURCE = Path(__file__).resolve().parent
-SOURCE_URL = "# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env"
+SOURCE_URL = "# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-cli-nodejs"
+LEGACY_SOURCE_URL = "# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env"
 
 
 class Fixture(unittest.TestCase):
@@ -37,12 +39,21 @@ class Fixture(unittest.TestCase):
             "TEMPLATE_ROOT": str(self.python),
         }
 
-    def run_command(self, *args, cwd=None, expected=0):
+    def run_command(self, *args, cwd=None, expected=0, stdin=None):
         result = subprocess.run(args, cwd=cwd or self.python, env=self.env,
-                                text=True, capture_output=True, timeout=60)
+                                stdin=stdin, text=True, capture_output=True, timeout=60)
         if expected is not None:
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result
+
+    def run_in_terminal(self, *args, response, expected=0):
+        master, slave = pty.openpty()
+        try:
+            os.write(master, response.encode())
+            return self.run_command(*args, expected=expected, stdin=slave)
+        finally:
+            os.close(slave)
+            os.close(master)
 
     def executable(self, path, body):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -147,22 +158,37 @@ class PortabilityTests(Fixture):
         self.assertTrue((self.python / "abc463/b/tests/sample-1.in").exists())
         self.assertEqual(sum(call[0] == "d" for call in self.oj_calls()), 3)
 
-    def test_no_argument_failure_prints_problem_usage(self):
-        script = self.python / "t.sh"
-        result = self.run_command("zsh", str(script), expected=1)
-        self.assertEqual(result.stdout, "")
-        self.assertIn(f"not found: {self.python.resolve()}/tests/ （サンプル未取得？）",
-                      result.stderr)
-        self.assertIn("引数なしでは現在のフォルダをテストします。", result.stderr)
-        self.assertIn("CONTEST_ID と TASK を置き換えて", result.stderr)
-        usage, = [line.removeprefix("実行形式: ") for line in result.stderr.splitlines()
-                  if line.startswith("実行形式: ")]
-        self.assertEqual(shlex.split(usage), ["zsh", str(script.resolve()), "CONTEST_ID", "TASK"])
-        fixture = ("fixture_contest", "fixture_task")
-        self.run_command("bash", "new.sh", "/".join(fixture))
-        command = usage.removesuffix("CONTEST_ID TASK") + shlex.join(fixture)
-        self.run_command("zsh", "-c", command, cwd=self.root)
-        self.assertEqual(self.oj_calls()[-1][0], "t")
+    def test_template_root_selects_problem(self):
+        self.run_command("bash", "new.sh", "local problem")
+        problem = self.problem()
+        self.problem(".hidden problem")
+        missing = self.python / "missing samples"
+        missing.mkdir()
+        (missing / "main.py").touch()
+        (self.python / "tests").mkdir()
+        (self.python / "linked problem").symlink_to(problem, target_is_directory=True)
+
+        result = self.run_in_terminal("zsh", "-c", 'zsh "$(acc config-dir)/python/t.sh"',
+                                      response="invalid\n2\n")
+        relative = problem.relative_to(self.python)
+        self.assertIn("1) local problem", result.stderr)
+        self.assertIn(f"2) {relative}", result.stderr)
+        for excluded in ("hidden problem", "missing samples", "linked problem"):
+            self.assertNotIn(excluded, result.stderr)
+        self.assertIn("一覧の番号", result.stderr)
+        record, = (self.python / ".coach-logs").glob("*/*/runs/*/run.json")
+        self.assertEqual(json.loads(record.read_text())["problem"], relative.as_posix())
+        self.assertEqual([call[0] for call in self.oj_calls()], ["t"])
+
+    def test_template_root_without_problem_or_selection(self):
+        result = self.run_in_terminal("zsh", "t.sh", response="q\n", expected=1)
+        self.assertIn("テストできる問題フォルダがありません", result.stderr)
+        self.problem()
+        result = self.run_command("zsh", "t.sh", stdin=subprocess.DEVNULL, expected=1)
+        self.assertIn("端末から実行してください", result.stderr)
+        self.run_in_terminal("zsh", "t.sh", response="q\n")
+        self.run_in_terminal("zsh", "t.sh", response="\x04", expected=1)
+        self.assertFalse(Path(self.env["OJ_LOG"]).exists())
 
     def test_python_precedence_arguments_and_exit(self):
         problem = self.problem()
@@ -204,14 +230,15 @@ class PortabilityTests(Fixture):
         spec = importlib.util.spec_from_file_location("mkbare", self.python / "mkbare.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        stripped = module.strip_source(
-            SOURCE_URL + "\n'''module command'''\n"
-            "def f():\n    '''remove this'''\n    return '# kept' # remove\n")
-        self.assertIn(SOURCE_URL, stripped)
-        self.assertIn("module command", stripped)
-        self.assertIn("'# kept'", stripped)
-        self.assertNotIn("remove this", stripped)
-        compile(stripped, "<stripped>", "exec")
+        for source_url in (SOURCE_URL, LEGACY_SOURCE_URL):
+            stripped = module.strip_source(
+                source_url + "\n'''module command'''\n"
+                "def f():\n    '''remove this'''\n    return '# kept' # remove\n")
+            self.assertIn(source_url, stripped)
+            self.assertIn("module command", stripped)
+            self.assertIn("'# kept'", stripped)
+            self.assertNotIn("remove this", stripped)
+            compile(stripped, "<stripped>", "exec")
 
 
 class IntegrationTests(Fixture):
@@ -244,7 +271,7 @@ class IntegrationTests(Fixture):
         self.assertIn("usage: oj ", help_output.stdout)
         problem = self.problem()
         (problem / "main.py").write_text("a,b=map(int,input().split()); print(a+b)\n")
-        result = self.run_command("zsh", str(self.python / "t.sh"), cwd=problem)
+        result = self.run_in_terminal("zsh", str(config / "python/t.sh"), response="1\n")
         self.assertIn("AC", result.stdout + result.stderr)
         (problem / "main.py").write_text("print(-1)\n")
         result = self.run_command("zsh", str(self.python / "t.sh"), cwd=problem, expected=1)

@@ -1,4 +1,4 @@
-# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env
+# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-cli-nodejs
 '''
 zsh "$(acc config-dir)/python/t.sh"
 zsh "$(acc config-dir)/python/addtest.sh" "$PWD"
