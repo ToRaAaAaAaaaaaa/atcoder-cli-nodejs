@@ -154,11 +154,14 @@ class PortabilityTests(Fixture):
         self.assertIn(f"not found: {self.python.resolve()}/tests/ （サンプル未取得？）",
                       result.stderr)
         self.assertIn("引数なしでは現在のフォルダをテストします。", result.stderr)
-        example, = [line.removeprefix("実行例: ") for line in result.stderr.splitlines()
-                    if line.startswith("実行例: ")]
-        self.assertEqual(shlex.split(example), ["zsh", str(script.resolve()), "abc486", "a"])
-        self.run_command("bash", "new.sh", "abc486/a")
-        self.run_command("zsh", "-c", example, cwd=self.root)
+        self.assertIn("CONTEST_ID と TASK を置き換えて", result.stderr)
+        usage, = [line.removeprefix("実行形式: ") for line in result.stderr.splitlines()
+                  if line.startswith("実行形式: ")]
+        self.assertEqual(shlex.split(usage), ["zsh", str(script.resolve()), "CONTEST_ID", "TASK"])
+        fixture = ("fixture_contest", "fixture_task")
+        self.run_command("bash", "new.sh", "/".join(fixture))
+        command = usage.removesuffix("CONTEST_ID TASK") + shlex.join(fixture)
+        self.run_command("zsh", "-c", command, cwd=self.root)
         self.assertEqual(self.oj_calls()[-1][0], "t")
 
     def test_python_precedence_arguments_and_exit(self):

@@ -1,6 +1,5 @@
 # Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env
 '''
-# 対象の問題フォルダ（例: abc486/a）へ移動して実行する。
 zsh "$(acc config-dir)/python/t.sh"
 zsh "$(acc config-dir)/python/addtest.sh" "$PWD"
 '''
@@ -526,7 +525,6 @@ def nextstr(n):
     return [next(_it).decode() for _ in range(n)]
 
 '''
-# 対象の問題フォルダ（例: abc486/a）へ移動して実行する。
 zsh "$(acc config-dir)/python/t.sh"
 zsh "$(acc config-dir)/python/addtest.sh" "$PWD"
 '''

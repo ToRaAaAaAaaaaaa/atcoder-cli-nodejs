@@ -34,8 +34,8 @@ fi
 if [[ -n "$error" ]]; then
     print -ru2 -- "$error"
     if (( $# == 0 )); then
-        print -ru2 -- "引数なしでは現在のフォルダをテストします。問題フォルダに移動するか、コンテストIDと問題を指定してください。"
-        print -ru2 -- "実行例: zsh ${(q)0:A} abc486 a"
+        print -ru2 -- "引数なしでは現在のフォルダをテストします。問題フォルダに移動するか、下の CONTEST_ID と TASK を置き換えて実行してください。"
+        print -ru2 -- "実行形式: zsh ${(q)0:A} CONTEST_ID TASK"
     fi
     exit 1
 fi
