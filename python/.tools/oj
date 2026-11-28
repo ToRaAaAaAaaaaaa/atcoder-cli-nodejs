@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run oj with the template environment, without its blocking PyPI update check.
+set -eu
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
+RUN_PYTHON="$BASE/.tools/venv/bin/python"
+[ -x "$RUN_PYTHON" ] || RUN_PYTHON="$BASE/.venv/bin/python"
+[ -x "$RUN_PYTHON" ] || RUN_PYTHON="$(command -v python3)"
+exec "$RUN_PYTHON" -c 'import sys; from onlinejudge_command import main; sys.argv[0] = "oj"; main.update_checking.run = lambda: True; main.main()' "$@"
