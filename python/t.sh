@@ -2,7 +2,7 @@
 # 問題をテストする（ABC/ARC/AGC/AHC/ADT どれでも）。
 #
 # usage:
-#   zsh t.sh                       今いるフォルダをテスト
+#   zsh t.sh                       問題フォルダで実行（main.py と tests/ が必要）
 #   zsh t.sh 455 d                 abc455/d （数字だけなら ABC・3桁ゼロ埋め）
 #   zsh t.sh arc180 a              ARC180 の a
 #   zsh t.sh arc 180 a             シリーズ+番号+問題
@@ -25,8 +25,20 @@ case $# in
 esac
 DIR="${DIR:A}"
 
-[[ -f "$DIR/main.py" ]] || { echo "not found: $DIR/main.py" >&2; exit 1; }
-[[ -d "$DIR/tests" ]]   || { echo "not found: $DIR/tests/ （サンプル未取得？）" >&2; exit 1; }
+error=""
+if [[ ! -f "$DIR/main.py" ]]; then
+    error="not found: $DIR/main.py"
+elif [[ ! -d "$DIR/tests" ]]; then
+    error="not found: $DIR/tests/ （サンプル未取得？）"
+fi
+if [[ -n "$error" ]]; then
+    print -ru2 -- "$error"
+    if (( $# == 0 )); then
+        print -ru2 -- "引数なしでは現在のフォルダをテストします。問題フォルダに移動するか、コンテストIDと問題を指定してください。"
+        print -ru2 -- "実行例: zsh ${(q)0:A} abc486 a"
+    fi
+    exit 1
+fi
 
 RUN_PYTHON="$BASE/.tools/venv/bin/python"
 [[ -x "$RUN_PYTHON" ]] || RUN_PYTHON="$BASE/.venv/bin/python"
