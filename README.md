@@ -94,6 +94,7 @@ DRYRUN=1 zsh contest.sh arc 5 awc 144
 ```
 
 各テンプレート内の次のコマンドは、対象の問題フォルダをカレントディレクトリにして実行します。`acc config-dir`から登録先を解決するので、clone先に空白があっても利用できます。
+`t.sh`は`python/`直下から引数なしで実行して、問題を一覧から選ぶこともできます。
 
 ```sh
 zsh "$(acc config-dir)/python/t.sh"

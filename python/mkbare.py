@@ -25,7 +25,10 @@ def strip_source(src):
     cuts = {}                          # 行番号 -> コメント開始桁（文字列中の # は誤爆しない）
     for tok in tokenize.generate_tokens(io.StringIO(src).readline):
         if tok.type == tokenize.COMMENT:
-            if tok.start[1] == 0 and tok.string == '# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env':
+            if tok.start[1] == 0 and tok.string in (
+                '# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-env',
+                '# Source: https://github.com/ToRaAaAaAaaaaaa/atcoder-cli-nodejs',
+            ):
                 continue
             ln, col = tok.start
             cuts[ln] = min(cuts.get(ln, 1 << 30), col)
