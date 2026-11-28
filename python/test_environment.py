@@ -147,6 +147,20 @@ class PortabilityTests(Fixture):
         self.assertTrue((self.python / "abc463/b/tests/sample-1.in").exists())
         self.assertEqual(sum(call[0] == "d" for call in self.oj_calls()), 3)
 
+    def test_no_argument_failure_prints_problem_usage(self):
+        script = self.python / "t.sh"
+        result = self.run_command("zsh", str(script), expected=1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(f"not found: {self.python.resolve()}/tests/ （サンプル未取得？）",
+                      result.stderr)
+        self.assertIn("引数なしでは現在のフォルダをテストします。", result.stderr)
+        example, = [line.removeprefix("実行例: ") for line in result.stderr.splitlines()
+                    if line.startswith("実行例: ")]
+        self.assertEqual(shlex.split(example), ["zsh", str(script.resolve()), "abc486", "a"])
+        self.run_command("bash", "new.sh", "abc486/a")
+        self.run_command("zsh", "-c", example, cwd=self.root)
+        self.assertEqual(self.oj_calls()[-1][0], "t")
+
     def test_python_precedence_arguments_and_exit(self):
         problem = self.problem()
         self.interpreter(".tools/venv/bin/python", "dedicated")
